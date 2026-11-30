@@ -42,8 +42,35 @@ public class NotificationService {
 
   /** The general-purpose entry point every convenience method below funnels through — every
    * notification in the app becomes both an in-app row here AND, best-effort, a real device push
-   * to whichever devices this member has registered. */
+   * to whichever devices this member has registered.
+   *
+   * <p>Called inside a caller's transaction, the notification is written just after that
+   * transaction commits. Writing it straight away would use a second connection that can wait on
+   * rows the caller has locked but not committed yet (a member it just created, say) while the
+   * caller waits for this call to return — a deadlock the database can't see, which once held every
+   * connection in the pool. It also means a rolled-back action never sends a notification. */
   public void notify(
+      String recipientMemberId,
+      String type,
+      String title,
+      String message,
+      String link,
+      String relatedCooperativeId,
+      LocalDate relatedExpiresAt) {
+    if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+      org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+          new org.springframework.transaction.support.TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+              write(recipientMemberId, type, title, message, link, relatedCooperativeId, relatedExpiresAt);
+            }
+          });
+      return;
+    }
+    write(recipientMemberId, type, title, message, link, relatedCooperativeId, relatedExpiresAt);
+  }
+
+  private void write(
       String recipientMemberId,
       String type,
       String title,

@@ -330,15 +330,23 @@ public class MembershipApplicationService {
     details.put("Your Membership ID (use it to log in)", member.getId());
     details.put("Your password", password);
     if (savingsAdded) details.put("Already in your savings", ApplicationChecks.naira(firstSavings));
-    emailService.sendAccountChangeEmail(
-        app.getEmail(),
-        app.getFullName(),
-        "Welcome to " + coop.getName() + " — you are now a member",
-        "Your application was approved",
+    // Send the welcome email only once the new member is saved, so a slow mail server never holds
+    // the new member's rows locked (and the email never goes out for an approval that failed).
+    String email = app.getEmail();
+    String fullName = app.getFullName();
+    String intro =
         "good news! " + coop.getName() + " has approved your application (" + app.getReference() + "). "
             + "You are now a member. Log in with the details below, then change your password in Settings. "
-            + "Keep this email private.",
-        details);
+            + "Keep this email private.";
+    String subject = "Welcome to " + coop.getName() + " — you are now a member";
+    afterCommit(
+        () -> {
+          try {
+            emailService.sendAccountChangeEmail(email, fullName, subject, "Your application was approved", intro, details);
+          } catch (RuntimeException e) {
+            log.warn("Couldn't send the welcome email for {}: {}", member.getId(), e.getMessage());
+          }
+        });
     notificationService.notify(
         member.getId(),
         "MEMBER_ADDED",
@@ -365,14 +373,35 @@ public class MembershipApplicationService {
     Map<String, String> details = new LinkedHashMap<>();
     details.put("Your application number", app.getReference());
     details.put("Reason", reason);
-    emailService.sendAccountChangeEmail(
-        app.getEmail(),
-        app.getFullName(),
-        "Your application to join " + coop.getName(),
-        "Your application was not approved",
+    String email = app.getEmail();
+    String fullName = app.getFullName();
+    String subject = "Your application to join " + coop.getName();
+    String intro =
         "we are sorry, " + coop.getName() + " did not approve your application. The reason is below." + money
-            + " You can apply again when you are ready.",
-        details);
+            + " You can apply again when you are ready.";
+    afterCommit(
+        () -> {
+          try {
+            emailService.sendAccountChangeEmail(email, fullName, subject, "Your application was not approved", intro, details);
+          } catch (RuntimeException e) {
+            log.warn("Couldn't send the rejection email for {}: {}", app.getReference(), e.getMessage());
+          }
+        });
+  }
+
+  /** Runs {@code work} once the current transaction commits (straight away when there is none). */
+  private static void afterCommit(Runnable work) {
+    if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+      org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+          new org.springframework.transaction.support.TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+              work.run();
+            }
+          });
+    } else {
+      work.run();
+    }
   }
 
   /** The platform's Paystack key: only used to read bank lists and account names, never to charge. */
