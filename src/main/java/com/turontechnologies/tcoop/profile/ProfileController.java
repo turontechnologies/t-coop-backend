@@ -142,6 +142,36 @@ public class ProfileController {
     return ResponseEntity.ok(Map.of("message", "Password updated"));
   }
 
+  public record FirstPasswordRequest(
+      @jakarta.validation.constraints.NotBlank(message = "Enter a new password") String newPassword) {}
+
+  /** Replaces a password someone was given. Their open session proves who they are. */
+  @PostMapping("/api/v1/profile/first-password")
+  public ResponseEntity<?> choosePassword(
+      Authentication authentication,
+      @Valid @RequestBody FirstPasswordRequest request,
+      HttpServletRequest httpRequest) {
+    Member member = requireCaller(authentication);
+    if (member == null) {
+      return ResponseEntity.status(401).body(Map.of("error", "Member no longer exists"));
+    }
+    if (!member.isMustChangePassword()) {
+      return ResponseEntity.badRequest().body(Map.of("error", "You have already chosen your password."));
+    }
+    String password = request.newPassword();
+    String problem = FirstPasswordRules.problem(password);
+    if (problem == null && passwordEncoder.matches(password, member.getPasswordHash())) {
+      problem = "Choose a password that is different from the one you were given.";
+    }
+    if (problem != null) return ResponseEntity.badRequest().body(Map.of("error", problem));
+
+    member.changePassword(passwordEncoder.encode(password));
+    memberRepository.save(member);
+    auditLogService.log(
+        member.getId(), member.getRole(), "Settings", "Update", "Password", "Success", httpRequest);
+    return ResponseEntity.ok(Map.of("message", "Password saved"));
+  }
+
   private Member requireCaller(Authentication authentication) {
     String memberId = (String) authentication.getPrincipal();
     return memberRepository.findById(memberId).orElse(null);

@@ -334,6 +334,7 @@ public class CooperativeController {
             request.firstName(),
             request.lastName(),
             request.email());
+    member.requirePasswordChange();
     member.updateProfile(
         request.firstName(),
         request.lastName(),
@@ -629,6 +630,7 @@ public class CooperativeController {
             request.adminFirstName(),
             request.adminLastName(),
             request.contactEmail());
+    admin.requirePasswordChange();
     // The create constructor only sets id/role/passwordHash/firstName/lastName/email — the
     // rest of the admin's own profile (address, phone, country/state/city) starts out matching
     // the co-op's own details rather than sitting blank until the admin fills it in themselves.
@@ -939,6 +941,7 @@ public class CooperativeController {
         promotedMember == null ? null : promotedMember.getAccountName());
     String startingPassword = startingPasswordFor(id);
     outgoingAdmin.changePassword(passwordEncoder.encode(startingPassword));
+    outgoingAdmin.requirePasswordChange();
     // Flushed immediately (not just save()'d) so this UPDATE — freeing up oldEmail — actually
     // reaches the database before the INSERT below tries to reuse it. See the comment above.
     memberRepository.saveAndFlush(outgoingAdmin);
@@ -959,6 +962,7 @@ public class CooperativeController {
     if (backToOldId) {
       outgoingAsMember = sleeping;
       outgoingAsMember.changePassword(passwordEncoder.encode(startingPassword));
+      outgoingAsMember.requirePasswordChange();
       outgoingAsMember.setStatus("Active");
       outgoingAsMember.setCoopRoleId(null);
     } else {
@@ -968,6 +972,7 @@ public class CooperativeController {
       outgoingAsMember =
           new Member(newMemberId, id, "member", passwordEncoder.encode(startingPassword), oldFirstName, oldLastName, oldEmail);
     }
+    outgoingAsMember.requirePasswordChange();
     outgoingAsMember.updateProfile(
         oldFirstName,
         oldLastName,

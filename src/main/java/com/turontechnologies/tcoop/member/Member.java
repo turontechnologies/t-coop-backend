@@ -90,6 +90,9 @@ public class Member {
 
   private String status;
 
+  @Column(name = "must_change_password")
+  private boolean mustChangePassword;
+
   /** Only ever set for role "support" (platform staff) — see PlatformRole. */
   @Column(name = "platform_role_id")
   private UUID platformRoleId;
@@ -327,8 +330,19 @@ public class Member {
     this.accountName = accountName;
   }
 
+  /** Choosing any new password also ends the "choose your own password" step. */
   public void changePassword(String newPasswordHash) {
     this.passwordHash = newPasswordHash;
+    this.mustChangePassword = false;
+  }
+
+  public boolean isMustChangePassword() {
+    return mustChangePassword;
+  }
+
+  /** For a password someone was given rather than chose. */
+  public void requirePasswordChange() {
+    this.mustChangePassword = true;
   }
 
   public void setStatus(String status) {

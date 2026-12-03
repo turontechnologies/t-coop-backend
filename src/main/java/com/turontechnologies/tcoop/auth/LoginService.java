@@ -1,6 +1,7 @@
 package com.turontechnologies.tcoop.auth;
 
 import com.turontechnologies.tcoop.audit.AuditLogService;
+import com.turontechnologies.tcoop.cooperative.CoopDefaultPasswordController;
 import com.turontechnologies.tcoop.cooperative.Cooperative;
 import com.turontechnologies.tcoop.cooperative.CooperativeRepository;
 import com.turontechnologies.tcoop.coopstaff.CoopPermissions;
@@ -98,6 +99,7 @@ public class LoginService {
     // the answer to fish for disabled accounts.
     ResponseEntity<?> problem = standingProblem(member);
     if (problem != null) return problem;
+    flagSharedPassword(member, request.password());
     if (request.cooperativeId() != null
         && !request.cooperativeId().isBlank()
         && !request.cooperativeId().equalsIgnoreCase(member.getCooperativeId())) {
@@ -115,6 +117,26 @@ public class LoginService {
       return ResponseEntity.ok(open(member, null, null, null, httpRequest));
     }
     return sendCode(member);
+  }
+
+  /**
+   * Catches people still on a password many others were given too: their co-op's starting
+   * password, or the platform's. Covers accounts made before this check existed.
+   */
+  private void flagSharedPassword(Member member, String password) {
+    if (member.isMustChangePassword()) return;
+    boolean shared = CoopDefaultPasswordController.PLATFORM_DEFAULT.equals(password);
+    if (!shared && member.getCooperativeId() != null) {
+      shared =
+          cooperativeRepository
+              .findById(member.getCooperativeId())
+              .map(coop -> CoopDefaultPasswordController.startingPasswordFor(coop).equals(password))
+              .orElse(false);
+    }
+    if (shared) {
+      member.requirePasswordChange();
+      memberRepository.save(member);
+    }
   }
 
   private ResponseEntity<?> sendCode(Member member) {

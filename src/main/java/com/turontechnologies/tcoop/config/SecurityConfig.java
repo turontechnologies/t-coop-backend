@@ -71,6 +71,9 @@ public class SecurityConfig {
         // Must run after JwtAuthenticationFilter so the caller's identity is already resolved
         // into the SecurityContext by the time this checks their co-op's subscription standing.
         .addFilterAfter(
+            new com.turontechnologies.tcoop.auth.PasswordChangeGateFilter(memberRepository, objectMapper),
+            JwtAuthenticationFilter.class)
+        .addFilterAfter(
             new SubscriptionGateFilter(
                 memberRepository, cooperativeRepository, objectMapper, subscriptionGrace),
             JwtAuthenticationFilter.class);

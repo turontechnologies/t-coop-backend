@@ -268,6 +268,7 @@ public class MembershipApplicationService {
     String password = CoopDefaultPasswordController.startingPasswordFor(coop);
     Member member =
         new Member(memberId, coop.getId(), "member", passwordEncoder.encode(password), app.getFirstName(), app.getLastName(), app.getEmail());
+    member.requirePasswordChange();
     member.updateProfile(
         app.getFirstName(),
         app.getLastName(),

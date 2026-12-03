@@ -16,7 +16,9 @@ public record MemberDto(
     String cooperativeId,
     Boolean subscriptionActive,
     LocalDate subscriptionExpiresAt,
-    List<String> permissionModules) {
+    List<String> permissionModules,
+    /** True until they replace a password they were given with their own. */
+    boolean mustChangePassword) {
 
   /**
    * {@code coop} should be the caller's own co-operative when {@code member.role} is
@@ -49,6 +51,7 @@ public record MemberDto(
         member.getCooperativeId(),
         isAdmin ? coop.hasActiveSubscription() : null,
         isAdmin ? coop.getSubscriptionExpiresAt() : null,
-        permissionModules);
+        permissionModules,
+        member.isMustChangePassword());
   }
 }
