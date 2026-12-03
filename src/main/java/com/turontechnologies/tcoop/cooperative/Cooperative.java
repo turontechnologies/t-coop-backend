@@ -252,6 +252,27 @@ public class Cooperative {
     this.platformLoanFeeAmount = loanFeeAmount;
   }
 
+  /** The co-op's own short name for finding it, e.g. "unity" (V65). Lower case, unique. */
+  @Column(name = "short_code")
+  private String shortCode;
+
+  /** "#rrggbb", or null for the T-Coop green (V65). */
+  @Column(name = "brand_color")
+  private String brandColor;
+
+  public String getShortCode() {
+    return shortCode;
+  }
+
+  public String getBrandColor() {
+    return brandColor;
+  }
+
+  public void setIdentity(String shortCode, String brandColor) {
+    this.shortCode = shortCode;
+    this.brandColor = brandColor;
+  }
+
   /** What this co-op calls the alternative ID (V51); null = "Alternative ID". */
   @Column(name = "alternative_id_label")
   private String alternativeIdLabel;

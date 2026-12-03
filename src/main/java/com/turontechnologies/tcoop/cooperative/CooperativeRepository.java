@@ -8,6 +8,10 @@ public interface CooperativeRepository extends JpaRepository<Cooperative, String
 
   long countByStatus(String status);
 
+  java.util.Optional<Cooperative> findFirstByShortCodeIgnoreCase(String shortCode);
+
+  java.util.Optional<Cooperative> findFirstByIdIgnoreCase(String id);
+
   List<Cooperative> findAllByOrderByNameAsc();
 
   /** Used by the daily subscription-expiry reminder job — co-ops whose subscription lapses
