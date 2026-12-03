@@ -63,6 +63,10 @@ app:
     # 32 characters. Generate one with e.g. `openssl rand -base64 32`.
     secret: ${JWT_SECRET}
     expiration-minutes: ${JWT_EXPIRATION_MINUTES:60}
+  login-code:
+    # Comma-separated email domains that skip the login code. Only for test accounts whose
+    # addresses cannot receive mail; leave it empty on a real server.
+    skip-domains: ${LOGIN_CODE_SKIP_DOMAINS:}
   mail:
     from-address: ${MAIL_USERNAME:}
     from-name: T-Cooperative

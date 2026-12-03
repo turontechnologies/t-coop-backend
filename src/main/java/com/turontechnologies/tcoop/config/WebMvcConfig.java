@@ -11,12 +11,20 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
   private final AuditTrailInterceptor auditTrailInterceptor;
 
-  public WebMvcConfig(AuditTrailInterceptor auditTrailInterceptor) {
+  private final com.turontechnologies.tcoop.auth.MoneyRequestInterceptor moneyRequestInterceptor;
+
+  public WebMvcConfig(
+      AuditTrailInterceptor auditTrailInterceptor,
+      com.turontechnologies.tcoop.auth.MoneyRequestInterceptor moneyRequestInterceptor) {
+    this.moneyRequestInterceptor = moneyRequestInterceptor;
     this.auditTrailInterceptor = auditTrailInterceptor;
   }
 
   @Override
   public void addInterceptors(InterceptorRegistry registry) {
     registry.addInterceptor(auditTrailInterceptor).addPathPatterns("/api/v1/**");
+    registry
+        .addInterceptor(moneyRequestInterceptor)
+        .addPathPatterns("/api/v1/cooperatives/*/savings/withdrawals", "/api/v1/cooperatives/*/loans");
   }
 }

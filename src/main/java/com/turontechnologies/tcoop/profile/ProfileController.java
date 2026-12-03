@@ -1,6 +1,8 @@
 package com.turontechnologies.tcoop.profile;
 
 import com.turontechnologies.tcoop.audit.AuditLogService;
+import com.turontechnologies.tcoop.auth.TrustedDevice;
+import com.turontechnologies.tcoop.auth.TrustedDeviceRepository;
 import com.turontechnologies.tcoop.member.Member;
 import com.turontechnologies.tcoop.member.MemberRepository;
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,10 +24,14 @@ public class ProfileController {
   private final AuditLogService auditLogService;
   private final PasswordEncoder passwordEncoder;
 
+  private final TrustedDeviceRepository deviceRepository;
+
   public ProfileController(
       MemberRepository memberRepository,
       AuditLogService auditLogService,
-      PasswordEncoder passwordEncoder) {
+      PasswordEncoder passwordEncoder,
+      TrustedDeviceRepository deviceRepository) {
+    this.deviceRepository = deviceRepository;
     this.memberRepository = memberRepository;
     this.auditLogService = auditLogService;
     this.passwordEncoder = passwordEncoder;
@@ -127,6 +133,8 @@ public class ProfileController {
 
     member.changePassword(passwordEncoder.encode(request.newPassword()));
     memberRepository.save(member);
+    // Remembered computers must pass the email code again with the new password.
+    deviceRepository.revokeAll(member.getId(), TrustedDevice.WEB);
 
     auditLogService.log(
         member.getId(), member.getRole(), "Settings", "Update", "Password", "Success", httpRequest);

@@ -30,6 +30,7 @@ public class SecurityConfig {
   public SecurityFilterChain securityFilterChain(
       HttpSecurity http,
       JwtService jwtService,
+      com.turontechnologies.tcoop.auth.TrustedDeviceRepository deviceRepository,
       JsonAuthenticationEntryPoint authEntryPoint,
       CorsConfigurationSource corsConfigurationSource,
       MemberRepository memberRepository,
@@ -66,7 +67,7 @@ public class SecurityConfig {
                     .anyRequest()
                     .authenticated())
         .addFilterBefore(
-            new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class)
+            new JwtAuthenticationFilter(jwtService, deviceRepository), UsernamePasswordAuthenticationFilter.class)
         // Must run after JwtAuthenticationFilter so the caller's identity is already resolved
         // into the SecurityContext by the time this checks their co-op's subscription standing.
         .addFilterAfter(

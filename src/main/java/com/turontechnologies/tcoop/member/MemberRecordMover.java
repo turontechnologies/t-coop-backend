@@ -32,7 +32,9 @@ public class MemberRecordMover {
           new String[] {"meeting_attendance", "member_id"},
           new String[] {"platform_earnings", "member_id"},
           new String[] {"support_tickets", "raised_by_id"},
-          new String[] {"push_tokens", "member_id"});
+          new String[] {"push_tokens", "member_id"},
+          new String[] {"login_challenges", "member_id"},
+          new String[] {"trusted_devices", "member_id"});
 
   private final EntityManager entityManager;
 

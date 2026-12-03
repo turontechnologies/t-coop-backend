@@ -34,13 +34,16 @@ public class PasswordResetController {
   private final PasswordEncoder passwordEncoder;
   private final EmailService emailService;
   private final AuditLogService auditLogService;
+  private final TrustedDeviceRepository deviceRepository;
 
   public PasswordResetController(
       MemberRepository memberRepository,
       PasswordResetTokenRepository tokenRepository,
       PasswordEncoder passwordEncoder,
       EmailService emailService,
-      AuditLogService auditLogService) {
+      AuditLogService auditLogService,
+      TrustedDeviceRepository deviceRepository) {
+    this.deviceRepository = deviceRepository;
     this.memberRepository = memberRepository;
     this.tokenRepository = tokenRepository;
     this.passwordEncoder = passwordEncoder;
@@ -115,6 +118,9 @@ public class PasswordResetController {
 
     member.changePassword(passwordEncoder.encode(request.newPassword()));
     memberRepository.save(member);
+    // Whoever knew the old password may have set these up, so each must prove itself again.
+    deviceRepository.revokeAll(member.getId(), TrustedDevice.WEB);
+    deviceRepository.revokeAll(member.getId(), TrustedDevice.PHONE);
     token.markUsed();
     tokenRepository.save(token);
 

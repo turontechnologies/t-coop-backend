@@ -21,10 +21,24 @@ import org.springframework.web.filter.OncePerRequestFilter;
  */
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-  private final JwtService jwtService;
+  /** Request attribute: the phone's id, when the session was opened on a set-up phone. */
+  static final String DEVICE_ATTRIBUTE = JwtAuthenticationFilter.class.getName() + ".device";
 
-  public JwtAuthenticationFilter(JwtService jwtService) {
+  private final JwtService jwtService;
+  private final TrustedDeviceRepository deviceRepository;
+
+  public JwtAuthenticationFilter(JwtService jwtService, TrustedDeviceRepository deviceRepository) {
     this.jwtService = jwtService;
+    this.deviceRepository = deviceRepository;
+  }
+
+  /** A phone that was removed or replaced loses its session straight away, not when it expires. */
+  private boolean stillAllowed(JwtService.Session session) {
+    if (session.deviceId() == null) return true;
+    return deviceRepository
+        .findById(java.util.UUID.fromString(session.deviceId()))
+        .filter(device -> device.isActive() && device.getMemberId().equals(session.memberId()))
+        .isPresent();
   }
 
   @Override
@@ -35,13 +49,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     if (header != null && header.startsWith("Bearer ")) {
       String token = header.substring("Bearer ".length());
-      Optional<String> memberId = jwtService.parseMemberId(token);
+      Optional<JwtService.Session> session = jwtService.parseSession(token).filter(this::stillAllowed);
 
-      if (memberId.isPresent() && SecurityContextHolder.getContext().getAuthentication() == null) {
+      if (session.isPresent() && SecurityContextHolder.getContext().getAuthentication() == null) {
         var authentication =
             new UsernamePasswordAuthenticationToken(
-                memberId.get(), null, List.of(new SimpleGrantedAuthority("ROLE_AUTHENTICATED")));
+                session.get().memberId(), null, List.of(new SimpleGrantedAuthority("ROLE_AUTHENTICATED")));
         SecurityContextHolder.getContext().setAuthentication(authentication);
+        request.setAttribute(DEVICE_ATTRIBUTE, session.get().deviceId());
       }
     }
 
