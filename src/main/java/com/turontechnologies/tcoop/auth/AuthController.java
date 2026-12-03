@@ -33,6 +33,7 @@ public class AuthController {
     this.loginService = loginService;
     this.auditLogService = auditLogService;
   }
+
   @PostMapping("/api/v1/auth/login")
   public ResponseEntity<?> login(
       @Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
