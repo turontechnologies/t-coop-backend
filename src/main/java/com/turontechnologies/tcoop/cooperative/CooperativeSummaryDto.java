@@ -39,4 +39,7 @@ public record CooperativeSummaryDto(
     BigDecimal loansChargeAmount,
     String loansChargeType,
     /** What the co-op calls the alternative ID. */
-    String alternativeIdLabel) {}
+    String alternativeIdLabel,
+    /** The end of the co-op's login link, e.g. /c/sams-coop. Null means the link uses the ID. */
+    String shortCode,
+    String brandColor) {}

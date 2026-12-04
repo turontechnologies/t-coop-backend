@@ -21,4 +21,6 @@ public record CooperativeCreateRequest(
     @NotBlank(message = "Select a country") String country,
     @NotBlank(message = "Select a state") String state,
     @NotBlank(message = "Select a city") String city,
-    @NotBlank(message = "Select a currency") String currency) {}
+    @NotBlank(message = "Select a currency") String currency,
+    /** Optional: the end of the co-op's login link. Made from the name when left empty. */
+    String shortCode) {}

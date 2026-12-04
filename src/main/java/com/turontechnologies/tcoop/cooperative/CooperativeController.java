@@ -77,6 +77,7 @@ public class CooperativeController {
   private final CoopOffices coopOffices;
   private final CoopPermissions coopPermissions;
   private final Cloudinary cloudinary;
+  private final CoopShortCodes shortCodes;
 
   public CooperativeController(
       CooperativeRepository cooperativeRepository,
@@ -94,7 +95,9 @@ public class CooperativeController {
       NotificationService notificationService,
       CoopOffices coopOffices,
       CoopPermissions coopPermissions,
-      Cloudinary cloudinary) {
+      Cloudinary cloudinary,
+      CoopShortCodes shortCodes) {
+    this.shortCodes = shortCodes;
     this.cooperativeRepository = cooperativeRepository;
     this.memberRepository = memberRepository;
     this.memberGuarantorRepository = memberGuarantorRepository;
@@ -574,6 +577,25 @@ public class CooperativeController {
       return ResponseEntity.status(409)
           .body(Map.of("error", "That co-op ID is already in use. Please choose another."));
     }
+    // A link finds a co-op by short code or ID, so the new ID can't be another co-op's code.
+    if (cooperativeRepository.findFirstByShortCodeIgnoreCase(request.coopId().trim()).isPresent()) {
+      return ResponseEntity.status(409)
+          .body(Map.of("error", "Another co-operative uses that as its short code. Please choose another co-op ID."));
+    }
+    String shortCode = CoopIdentityRules.clean(request.shortCode());
+    if (shortCode == null) {
+      shortCode = shortCodes.firstFree(request.coopName(), request.coopId());
+    } else {
+      String problem = CoopIdentityRules.codeProblem(shortCode);
+      if (problem != null) return ResponseEntity.badRequest().body(Map.of("error", problem, "field", "shortCode"));
+      if (shortCodes.isTaken(shortCode, request.coopId())) {
+        return ResponseEntity.status(409)
+            .body(
+                Map.of(
+                    "error", "Another co-operative already uses that short code. Please choose another.",
+                    "field", "shortCode"));
+      }
+    }
 
     Cooperative coop =
         new Cooperative(
@@ -602,6 +624,7 @@ public class CooperativeController {
           defaults.getLoanApplicationFeeAmount());
       coop.setSubscriptionGraceDays(defaults.getSubscriptionGraceDays());
     }
+    coop.setIdentity(shortCode, null);
     cooperativeRepository.save(coop);
     coopOffices.ensureOfficeRoles(coop.getId());
     // Every co-op starts with a Household Loan its admin can edit or disable (V41 added it to
@@ -1209,7 +1232,9 @@ public class CooperativeController {
         coop.getSavingsChargeType(),
         coop.getLoansChargeAmount(),
         coop.getLoansChargeType(),
-        coop.getAlternativeIdLabel());
+        coop.getAlternativeIdLabel(),
+        coop.getShortCode(),
+        coop.getBrandColor());
   }
 
   /** A guarantor problem, tagged so the form can show it under the guarantors section. */

@@ -31,6 +31,34 @@ public final class CoopIdentityRules {
     return RESERVED.contains(code) ? "That short code is kept for the platform. Please choose another." : null;
   }
 
+  /**
+   * A short code made from the co-op's name, e.g. "Sam's Co-operative" becomes "sams-co-operative".
+   * It always passes {@link #codeProblem}, but may still be taken; see {@link #withNumber}.
+   */
+  public static String suggest(String name) {
+    String code =
+        (name == null ? "" : name)
+            .toLowerCase(Locale.ROOT)
+            .replaceAll("['’`]", "")
+            .replaceAll("[^a-z0-9]+", "-")
+            .replaceAll("^-+|-+$", "");
+    code = trimTo(code, 30);
+    if (code.length() < 3) code = code.isEmpty() ? "coop" : code + "-coop";
+    if (RESERVED.contains(code)) code = trimTo(code, 25) + "-coop";
+    return code;
+  }
+
+  /** The code with a number on the end, still 30 characters at most: "sams-coop" and 2 give "sams-coop-2". */
+  public static String withNumber(String code, int number) {
+    String end = "-" + number;
+    return trimTo(code, 30 - end.length()) + end;
+  }
+
+  private static String trimTo(String code, int length) {
+    String cut = code.length() > length ? code.substring(0, length) : code;
+    return cut.replaceAll("-+$", "");
+  }
+
   /** The problem with a cleaned colour, or null when it's fine. White text must be readable on it. */
   public static String colorProblem(String color) {
     if (color == null) return null;

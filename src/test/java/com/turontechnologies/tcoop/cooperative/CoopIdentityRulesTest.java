@@ -9,6 +9,21 @@ import org.junit.jupiter.api.Test;
 class CoopIdentityRulesTest {
 
   @Test
+  void suggestsAValidCodeFromTheName() {
+    assertEquals("sams-co-operative", CoopIdentityRules.suggest("Sam's co-operative"));
+    assertEquals("uniterise", CoopIdentityRules.suggest("UNITERISE"));
+    assertEquals("a-b", CoopIdentityRules.suggest("A.B."));
+    assertEquals("ab-coop", CoopIdentityRules.suggest("AB"));
+    assertEquals("coop", CoopIdentityRules.suggest("!!!"));
+    assertEquals("admin-coop", CoopIdentityRules.suggest("Admin"));
+    String longName = CoopIdentityRules.suggest("The Very Long Name Farmers Multipurpose Society Limited");
+    assertNull(CoopIdentityRules.codeProblem(longName), longName);
+    String numbered = CoopIdentityRules.withNumber(longName, 12);
+    assertNull(CoopIdentityRules.codeProblem(numbered), numbered);
+    assertEquals("sams-coop-2", CoopIdentityRules.withNumber("sams-coop", 2));
+  }
+
+  @Test
   void cleansWhatWasTyped() {
     assertEquals("unity-coop", CoopIdentityRules.clean("  Unity-Coop "));
     assertNull(CoopIdentityRules.clean("  "));

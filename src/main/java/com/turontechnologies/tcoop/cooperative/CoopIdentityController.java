@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** A co-op's short code and brand colour, and finding a co-op by its code before logging in. */
@@ -23,16 +24,19 @@ public class CoopIdentityController {
   private final MemberRepository memberRepository;
   private final CoopPermissions coopPermissions;
   private final AuditLogService auditLogService;
+  private final CoopShortCodes shortCodes;
 
   public CoopIdentityController(
       CooperativeRepository cooperativeRepository,
       MemberRepository memberRepository,
       CoopPermissions coopPermissions,
-      AuditLogService auditLogService) {
+      AuditLogService auditLogService,
+      CoopShortCodes shortCodes) {
     this.cooperativeRepository = cooperativeRepository;
     this.memberRepository = memberRepository;
     this.coopPermissions = coopPermissions;
     this.auditLogService = auditLogService;
+    this.shortCodes = shortCodes;
   }
 
   public record IdentityRequest(String shortCode, String brandColor) {}
@@ -99,13 +103,42 @@ public class CoopIdentityController {
     return ResponseEntity.ok(CooperativeBrandingDto.from(coop));
   }
 
-  /** Another co-op's ID counts too: either one finds a co-op, so they must never clash. */
   private boolean isTaken(String code, String ownId) {
-    return cooperativeRepository
-            .findFirstByShortCodeIgnoreCase(code)
-            .filter(other -> !other.getId().equals(ownId))
-            .isPresent()
-        || cooperativeRepository.findFirstByIdIgnoreCase(code).filter(other -> !other.getId().equals(ownId)).isPresent();
+    return shortCodes.isTaken(code, ownId);
+  }
+
+  /** What the short code box shows while someone types: a problem, or null when the code is free. */
+  public record CodeCheck(String code, String problem) {}
+
+  /**
+   * For the super admin, or a co-op admin checking a code for their own co-op. With {@code name}
+   * and no {@code code}, it suggests a free code made from the name.
+   */
+  @GetMapping("/api/v1/short-codes/check")
+  public ResponseEntity<?> check(
+      Authentication authentication,
+      @RequestParam(required = false) String code,
+      @RequestParam(required = false) String name,
+      @RequestParam(required = false) String cooperativeId) {
+    Member caller = memberRepository.findById((String) authentication.getPrincipal()).orElse(null);
+    if (caller == null) return ResponseEntity.status(401).body(Map.of("error", "Member no longer exists"));
+    boolean superAdmin = "super_admin".equals(caller.getRole());
+    if (!superAdmin
+        && !(cooperativeId != null
+            && cooperativeId.equals(caller.getCooperativeId())
+            && coopPermissions.allows(caller, cooperativeId, "Settings", "Co-operative Settings", true))) {
+      return ResponseEntity.status(403).body(Map.of("error", "You don't have permission to do this"));
+    }
+    String cleaned = CoopIdentityRules.clean(code);
+    if (cleaned == null) {
+      if (name == null || name.isBlank()) return ResponseEntity.ok(new CodeCheck(null, null));
+      return ResponseEntity.ok(new CodeCheck(shortCodes.firstFree(name, cooperativeId), null));
+    }
+    String problem = CoopIdentityRules.codeProblem(cleaned);
+    if (problem == null && isTaken(cleaned, cooperativeId)) {
+      problem = "Another co-operative already uses that short code. Please choose another.";
+    }
+    return ResponseEntity.ok(new CodeCheck(cleaned, problem));
   }
 
   private static ResponseEntity<?> codeTaken() {
