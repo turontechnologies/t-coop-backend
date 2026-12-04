@@ -370,9 +370,10 @@ public class CooperativeController {
       emailService.sendMemberWelcomeEmail(
           request.email(),
           member.getFullName(),
-          cooperativeRepository.findById(id).map(Cooperative::getName).orElse(id),
+          coop.getName(),
           member.getId(),
-          startingPasswordFor(id));
+          startingPasswordFor(id),
+          linkCode(coop));
     } catch (EmailDeliveryException e) {
       welcomeEmailSent = false;
       log.warn(
@@ -693,7 +694,8 @@ public class CooperativeController {
           admin.getFullName(),
           coop.getName(),
           coop.getId(),
-          DEFAULT_ADMIN_PASSWORD);
+          DEFAULT_ADMIN_PASSWORD,
+          linkCode(coop));
     } catch (EmailDeliveryException e) {
       log.warn(
           "Co-op {} created but welcome email to {} failed: {}",
@@ -1185,6 +1187,11 @@ public class CooperativeController {
         "/profile");
 
     return ResponseEntity.ok(toDto(coop));
+  }
+
+  /** What goes after /c/ in the co-op's login link: its short code, or its ID without one. */
+  private static String linkCode(Cooperative coop) {
+    return coop.getShortCode() != null ? coop.getShortCode() : coop.getId();
   }
 
   private CooperativeSummaryDto toDto(Cooperative coop) {

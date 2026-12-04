@@ -48,6 +48,8 @@ services:
       JWT_SECRET: "${JWT_SECRET}"
       JWT_EXPIRATION_MINUTES: "${JWT_EXPIRATION_MINUTES:-60}"
       FRONTEND_ORIGINS: "${FRONTEND_ORIGINS:-http://localhost:3000,http://localhost:8082}"
+      # The live website, for links in emails (co-op login links, invites, receipts).
+      FRONTEND_URL: "${FRONTEND_URL:-http://localhost:3000}"
       CLOUDINARY_CLOUD_NAME: "${CLOUDINARY_CLOUD_NAME:-}"
       CLOUDINARY_API_KEY: "${CLOUDINARY_API_KEY:-}"
       CLOUDINARY_API_SECRET: "${CLOUDINARY_API_SECRET:-}"

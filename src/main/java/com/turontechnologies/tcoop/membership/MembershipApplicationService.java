@@ -337,13 +337,16 @@ public class MembershipApplicationService {
     String fullName = app.getFullName();
     String intro =
         "good news! " + coop.getName() + " has approved your application (" + app.getReference() + "). "
-            + "You are now a member. Log in with the details below, then change your password in Settings. "
-            + "Keep this email private.";
+            + "You are now a member. Log in with the details below. The first time you log in, you'll be "
+            + "asked to choose your own password. Keep this email private.";
     String subject = "Welcome to " + coop.getName() + " — you are now a member";
+    String loginLink =
+        emailService.coopLoginLink(coop.getShortCode() != null ? coop.getShortCode() : coop.getId());
     afterCommit(
         () -> {
           try {
-            emailService.sendAccountChangeEmail(email, fullName, subject, "Your application was approved", intro, details);
+            emailService.sendAccountChangeEmail(
+                email, fullName, subject, "Your application was approved", intro, details, loginLink);
           } catch (RuntimeException e) {
             log.warn("Couldn't send the welcome email for {}: {}", member.getId(), e.getMessage());
           }

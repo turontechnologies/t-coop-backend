@@ -179,6 +179,19 @@ public class EmailService {
       String heading,
       String message,
       java.util.Map<String, String> details) {
+    sendAccountChangeEmail(toEmail, recipientName, subject, heading, message, details, null);
+  }
+
+  /** The same, with a button to the co-op's own login page when {@code loginLink} isn't null. */
+  @Async
+  public void sendAccountChangeEmail(
+      String toEmail,
+      String recipientName,
+      String subject,
+      String heading,
+      String message,
+      java.util.Map<String, String> details,
+      String loginLink) {
     StringBuilder boxes = new StringBuilder();
     if (details != null && !details.isEmpty()) {
       boxes.append("<table role=\"presentation\" width=\"100%\" style=\"margin:0 0 20px;border-collapse:collapse;\">");
@@ -196,6 +209,9 @@ public class EmailService {
         "<h1 style=\"margin:0 0 16px;color:#0f172a;font-size:19px;font-weight:700;\">" + escapeHtml(heading) + "</h1>"
             + "<p style=\"margin:0 0 20px;color:#475569;font-size:14px;line-height:1.6;\">Hi "
             + escapeHtml(firstNameOf(recipientName)) + ", " + escapeHtml(message) + "</p>"
+            + (loginLink == null
+                ? ""
+                : loginLinkBlock(loginLink, "Save this link. It's your co-operative's own login page."))
             + boxes;
     send(toEmail, subject, body);
   }
@@ -397,7 +413,7 @@ public class EmailService {
   }
 
   /** A "Log in" button to the co-op's own page, with the link written out under it. */
-  private static String loginLinkBlock(String link, String note) {
+  private String loginLinkBlock(String link, String note) {
     String safe = escapeHtml(link);
     return "<table role=\"presentation\" width=\"100%\" style=\"margin:0 0 20px;\">"
         + "<tr><td align=\"center\">"
