@@ -43,11 +43,14 @@ public class EmailService {
   private final JavaMailSender mailSender;
   private final String fromAddress;
   private final String fromName;
+  private final String frontendUrl;
 
   public EmailService(
       JavaMailSender mailSender,
       @Value("${app.mail.from-address}") String fromAddress,
-      @Value("${app.mail.from-name}") String fromName) {
+      @Value("${app.mail.from-name}") String fromName,
+      @Value("${app.frontend-url}") String frontendUrl) {
+    this.frontendUrl = frontendUrl;
     this.mailSender = mailSender;
     this.fromAddress = fromAddress;
     this.fromName = fromName;
@@ -121,8 +124,10 @@ public class EmailService {
       String recipientName,
       String cooperativeName,
       String coopId,
-      String defaultPassword) {
+      String defaultPassword,
+      String linkCode) {
     String firstName = firstNameOf(recipientName);
+    String link = coopLoginLink(linkCode);
 
     String body =
         "<p style=\"margin:0 0 4px;color:#047857;font-size:12px;font-weight:700;"
@@ -131,9 +136,10 @@ public class EmailService {
             + "Your admin account is ready</h1>"
             + "<p style=\"margin:0 0 20px;color:#475569;font-size:14px;line-height:1.6;\">"
             + "Hi " + escapeHtml(firstName) + ", " + escapeHtml(cooperativeName)
-            + " has been onboarded to T-Cooperative. Your co-operative's ID is also your "
-            + "login ID — sign in with the credentials below, then change your password "
-            + "from Settings.</p>"
+            + " is now on T-Cooperative. Your co-operative's ID is also your login ID. Log in "
+            + "with the details below. The first time you log in, you'll be asked to choose "
+            + "your own password.</p>"
+            + loginLinkBlock(link, "This is your co-operative's own login page. Share it with your members.")
             + "<table role=\"presentation\" width=\"100%\" style=\"margin:0 0 20px;"
             + "border-collapse:collapse;\">"
             + "<tr><td style=\"padding:12px 16px;background:#ecfdf5;border:1px solid #a7f3d0;"
@@ -200,8 +206,10 @@ public class EmailService {
       String recipientName,
       String cooperativeName,
       String membershipId,
-      String defaultPassword) {
+      String defaultPassword,
+      String linkCode) {
     String firstName = firstNameOf(recipientName);
+    String link = coopLoginLink(linkCode);
 
     String body =
         "<p style=\"margin:0 0 4px;color:#047857;font-size:12px;font-weight:700;"
@@ -210,8 +218,9 @@ public class EmailService {
             + "Your member account is ready</h1>"
             + "<p style=\"margin:0 0 20px;color:#475569;font-size:14px;line-height:1.6;\">"
             + "Hi " + escapeHtml(firstName) + ", you've been added to " + escapeHtml(cooperativeName)
-            + " on T-Cooperative. Sign in with the credentials below, then change your "
-            + "password from Settings.</p>"
+            + " on T-Cooperative. Log in with the details below. The first time you log in, "
+            + "you'll be asked to choose your own password.</p>"
+            + loginLinkBlock(link, "Save this link. It's your co-operative's own login page.")
             + "<table role=\"presentation\" width=\"100%\" style=\"margin:0 0 20px;"
             + "border-collapse:collapse;\">"
             + "<tr><td style=\"padding:12px 16px;background:#ecfdf5;border:1px solid #a7f3d0;"
@@ -378,6 +387,27 @@ public class EmailService {
     format.setMinimumFractionDigits(2);
     format.setMaximumFractionDigits(2);
     return "₦" + format.format(amount);
+  }
+
+  /** A co-op's own login page: {@code code} is its short code, or its ID when it has none. */
+  public String coopLoginLink(String code) {
+    return frontendUrl.replaceAll("/+$", "")
+        + "/c/"
+        + java.net.URLEncoder.encode(code, java.nio.charset.StandardCharsets.UTF_8);
+  }
+
+  /** A "Log in" button to the co-op's own page, with the link written out under it. */
+  private static String loginLinkBlock(String link, String note) {
+    String safe = escapeHtml(link);
+    return "<table role=\"presentation\" width=\"100%\" style=\"margin:0 0 20px;\">"
+        + "<tr><td align=\"center\">"
+        + "<a href=\"" + safe + "\" style=\"display:inline-block;padding:12px 28px;"
+        + "background:#047857;color:#ffffff;font-size:14px;font-weight:700;"
+        + "text-decoration:none;border-radius:8px;\">Open your login page</a>"
+        + "<p style=\"margin:10px 0 0;color:#64748b;font-size:12px;word-break:break-all;\">"
+        + "<a href=\"" + safe + "\" style=\"color:#047857;\">" + safe + "</a></p>"
+        + "<p style=\"margin:4px 0 0;color:#64748b;font-size:12px;\">" + escapeHtml(note) + "</p>"
+        + "</td></tr></table>";
   }
 
   private void send(String toEmail, String subject, String bodyHtml) {
